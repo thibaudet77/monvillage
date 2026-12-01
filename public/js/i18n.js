@@ -270,13 +270,20 @@
 
             // Subscription modal
             subscription: {
-                title: 'Accès illimité depuis l\'étranger',
-                text: 'Nous avons détecté que vous naviguez depuis l\'extérieur de l\'Afrique. Les exports de carte sont disponibles au tarif international, ou vous pouvez souscrire un abonnement illimité :',
+                title: 'Abonnement requis',
+                text: 'Nous avons détecté que vous naviguez depuis l\'extérieur de l\'Afrique. Un abonnement est nécessaire pour continuer à utiliser MonVillage.',
                 month: 'mois',
-                includes: 'Exports de cartes illimités dans tous les formats',
-                alt: 'Ou continuez avec le paiement à l\'export au tarif x3.',
+                includes: 'Accès complet à la carte, exports illimités dans tous les formats',
+                alt: 'Contactez-nous pour souscrire un abonnement.',
                 close: 'Plus tard',
                 subscribe: 'S\'abonner',
+                already_subscriber: 'Déjà abonné ?',
+                email_placeholder: 'Votre email d\'abonnement',
+                verify: 'Vérifier',
+                verifying: 'Vérification...',
+                verified: 'Abonnement actif ! Bienvenue.',
+                not_found: 'Aucun abonnement actif trouvé pour cet email.',
+                email_required: 'Veuillez saisir votre email.',
             },
 
             // Loading
@@ -928,13 +935,20 @@
 
             // Subscription modal
             subscription: {
-                title: 'Unlimited access from abroad',
-                text: 'We noticed you\'re browsing from outside Africa. Map exports are available at international rates, or you can subscribe for unlimited access:',
+                title: 'Subscription required',
+                text: 'We noticed you\'re browsing from outside Africa. A subscription is required to continue using MonVillage.',
                 month: 'month',
-                includes: 'Unlimited map exports in all formats',
-                alt: 'Or continue with pay-per-export at 3× the local rate.',
+                includes: 'Full map access, unlimited exports in all formats',
+                alt: 'Contact us to subscribe.',
                 close: 'Later',
                 subscribe: 'Subscribe',
+                already_subscriber: 'Already a subscriber?',
+                email_placeholder: 'Your subscription email',
+                verify: 'Verify',
+                verifying: 'Verifying...',
+                verified: 'Active subscription! Welcome.',
+                not_found: 'No active subscription found for this email.',
+                email_required: 'Please enter your email.',
             },
 
             // Loading

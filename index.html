@@ -1474,6 +1474,14 @@
 
                 if (isOutsideAfrica()) {
                     refreshPriceDisplay();
+                    const savedEmail = localStorage.getItem('monvillage_sub_email');
+                    if (savedEmail) {
+                        const hasSubscription = await checkActiveSubscription(savedEmail);
+                        if (hasSubscription) {
+                            console.log('Subscription verified for', savedEmail);
+                            return;
+                        }
+                    }
                     scheduleSubscriptionPrompt();
                 }
             } catch (e) {
@@ -5555,25 +5563,27 @@ async function loadArrondissementsOptimized() {
             }
         }
 
-        // SUBSCRIPTION PROMPT for users outside Africa (after 30s)
+        // SUBSCRIPTION PAYWALL for users outside Africa (after 30s)
         let subscriptionPromptShown = false;
         function scheduleSubscriptionPrompt() {
             if (subscriptionPromptShown) return;
             setTimeout(function() {
                 if (subscriptionPromptShown || !isOutsideAfrica()) return;
+                if (userGeoInfo.hasActiveSubscription) return;
                 subscriptionPromptShown = true;
                 showSubscriptionModal();
             }, 30000);
         }
 
         function showSubscriptionModal() {
+            if (userGeoInfo.hasActiveSubscription) return;
             let modal = document.getElementById('subscriptionModal');
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'subscriptionModal';
-                modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:10003;display:flex;align-items:center;justify-content:center;';
+                modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:10003;display:flex;align-items:center;justify-content:center;';
                 modal.innerHTML = `
-                    <div style="background:white;border-radius:15px;padding:30px;max-width:480px;width:90%;text-align:center;font-family:inherit;">
+                    <div style="background:white;border-radius:15px;padding:30px;max-width:480px;width:90%;text-align:center;font-family:inherit;max-height:90vh;overflow-y:auto;">
                         <div style="font-size:40px;margin-bottom:15px;">🌍</div>
                         <h3 id="subModalTitle" style="font-size:20px;font-weight:bold;color:#2c5530;margin-bottom:12px;"></h3>
                         <p id="subModalText" style="color:#555;margin-bottom:8px;line-height:1.5;"></p>
@@ -5582,18 +5592,50 @@ async function loadArrondissementsOptimized() {
                             <p id="subModalInclude" style="font-size:13px;color:#666;margin-top:6px;"></p>
                         </div>
                         <p id="subModalAlt" style="font-size:13px;color:#888;margin-bottom:18px;"></p>
-                        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-                            <button id="subModalClose" style="padding:10px 24px;border:1px solid #ddd;border-radius:8px;background:white;cursor:pointer;font-size:14px;min-width:100px;"></button>
-                            <button id="subModalContact" style="padding:10px 24px;border:none;border-radius:8px;background:#4a7c59;color:white;cursor:pointer;font-size:14px;font-weight:bold;min-width:100px;"></button>
+                        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;">
+                            <button id="subModalContact" style="padding:12px 30px;border:none;border-radius:8px;background:#4a7c59;color:white;cursor:pointer;font-size:15px;font-weight:bold;min-width:160px;"></button>
+                        </div>
+                        <div style="border-top:1px solid #eee;padding-top:18px;margin-top:5px;">
+                            <p id="subModalAlready" style="font-size:14px;color:#555;margin-bottom:10px;font-weight:600;"></p>
+                            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                                <input type="email" id="subModalEmail" style="flex:1;min-width:180px;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;outline:none;" />
+                                <button id="subModalVerify" style="padding:10px 20px;border:none;border-radius:8px;background:#2c5530;color:white;cursor:pointer;font-size:14px;font-weight:bold;white-space:nowrap;"></button>
+                            </div>
+                            <p id="subModalEmailMsg" style="font-size:12px;margin-top:8px;min-height:18px;"></p>
                         </div>
                     </div>`;
                 document.body.appendChild(modal);
-                document.getElementById('subModalClose').addEventListener('click', function() {
-                    modal.style.display = 'none';
-                });
                 document.getElementById('subModalContact').addEventListener('click', function() {
                     window.open('mailto:intello.corporation@gmail.com?subject=MonVillage%20Subscription', '_blank');
-                    modal.style.display = 'none';
+                });
+                document.getElementById('subModalVerify').addEventListener('click', async function() {
+                    const emailInput = document.getElementById('subModalEmail');
+                    const msgEl = document.getElementById('subModalEmailMsg');
+                    const email = emailInput.value.trim();
+                    if (!email) {
+                        msgEl.textContent = t('subscription.email_required');
+                        msgEl.style.color = '#c0392b';
+                        return;
+                    }
+                    const btn = document.getElementById('subModalVerify');
+                    btn.disabled = true;
+                    btn.textContent = t('subscription.verifying');
+                    msgEl.textContent = '';
+                    const found = await checkActiveSubscription(email);
+                    if (found) {
+                        msgEl.textContent = t('subscription.verified');
+                        msgEl.style.color = '#27ae60';
+                        localStorage.setItem('monvillage_sub_email', email);
+                        setTimeout(function() { modal.style.display = 'none'; }, 1500);
+                    } else {
+                        msgEl.textContent = t('subscription.not_found');
+                        msgEl.style.color = '#c0392b';
+                        btn.disabled = false;
+                        btn.textContent = t('subscription.verify');
+                    }
+                });
+                document.getElementById('subModalEmail').addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') document.getElementById('subModalVerify').click();
                 });
             }
             document.getElementById('subModalTitle').textContent = t('subscription.title');
@@ -5601,8 +5643,13 @@ async function loadArrondissementsOptimized() {
             document.getElementById('subModalMonth').textContent = t('subscription.month');
             document.getElementById('subModalInclude').textContent = t('subscription.includes');
             document.getElementById('subModalAlt').textContent = t('subscription.alt');
-            document.getElementById('subModalClose').textContent = t('subscription.close');
             document.getElementById('subModalContact').textContent = t('subscription.subscribe');
+            document.getElementById('subModalAlready').textContent = t('subscription.already_subscriber');
+            document.getElementById('subModalEmail').placeholder = t('subscription.email_placeholder');
+            document.getElementById('subModalVerify').textContent = t('subscription.verify');
+            document.getElementById('subModalEmailMsg').textContent = '';
+            const savedEmail = localStorage.getItem('monvillage_sub_email');
+            if (savedEmail) document.getElementById('subModalEmail').value = savedEmail;
             modal.style.display = 'flex';
         }
 
